@@ -96,7 +96,7 @@ pub enum Cmd {
     OpenTerminal(PathBuf),
     TogglePin(PathBuf),
     Compress,
-    Extract(PathBuf),
+    Extract(Vec<PathBuf>),
     SetView(ViewMode),
     SortBy(SortKey),
     SortDir(bool),
@@ -679,16 +679,9 @@ impl App {
                     Err(e) => self.error("Compressed (zipped) Folder", e.to_string()),
                 }
             }
-            Cmd::Extract(a) => {
-                let dest = archive::default_extract_dir(&a);
-                match archive::extract(&a, &dest) {
-                    Ok(()) => {
-                        self.undo.push(Action::Created(vec![dest.clone()]));
-                        self.refresh_all();
-                        self.tab_mut().select_only_path(&dest);
-                    }
-                    Err(e) => self.error("Extract All", e.to_string()),
-                }
+            Cmd::Extract(archives) => {
+                let dest = self.current_dir();
+                self.start_op(OpRequest { kind: OpKind::Extract, sources: archives, dest });
             }
             Cmd::SetView(m) => {
                 let mut st = std::mem::take(&mut self.settings);
@@ -1127,7 +1120,7 @@ impl App {
         for (i, r) in finished.into_iter().rev() {
             let op = self.ops.remove(i);
             match op.handle.kind {
-                OpKind::Copy if !r.pairs.is_empty() => {
+                OpKind::Copy | OpKind::Extract if !r.pairs.is_empty() => {
                     self.undo.push(Action::Created(r.pairs.iter().map(|p| p.1.clone()).collect()))
                 }
                 OpKind::Move if !r.pairs.is_empty() => self.undo.push(Action::Move(r.pairs.clone())),

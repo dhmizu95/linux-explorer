@@ -92,7 +92,7 @@ Legend: ✅ implemented & tested · 🟡 partial · ⬜ not yet
 | 4.11 | Drag & drop inside the window (onto folders, nav pane, breadcrumb, tabs); Ctrl = copy, Shift = move; default move on same FS, copy across FS | — | ✅ |
 | 4.12 | Drop files from other apps into the window | winit file-drop (X11/XWayland; winit has no Wayland file drop yet) | 🟡 |
 | 4.13 | Drag files out to other apps | needs XDND/Wayland DnD source | ⬜ |
-| 4.14 | Compress to ZIP file; Extract All (zip, tar.*, .gz/.bz2/.xz/.zst, 7z — all in-process) | — | ✅ |
+| 4.14 | Compress to ZIP file; Extract All (zip, tar.*, .gz/.bz2/.xz/.zst, 7z, Ren'Py .rpa — all in-process), one or many at once | — | ✅ |
 | 4.15 | Create shortcut | symlink | ✅ |
 
 ## 5. Open / integration
@@ -155,7 +155,7 @@ freedesktop/Linux equivalents so they work on GNOME (Fedora/Ubuntu default) too.
 | 9.6 | Folder item counts in Size column | "N items", cached per load | ✅ |
 | 9.7 | Video & PDF thumbnails | PDF first page rendered in-process (hayro); videos from the shared freedesktop thumbnail cache | ✅ PDF · 🟡 video (cache only) |
 | 9.8 | Mount unmounted devices | This PC → "Other devices" via the UDisks2 D-Bus API (in-process, no tools); unmount and eject the same way | ✅ (phones over MTP: only when the desktop mounted them) |
-| 9.9 | Archives as folders | Double-click .zip/.tar.*/.7z/.gz/.xz/.zst opens a cached extracted copy, decoded in-process (RAR not supported) | ✅ |
+| 9.9 | Archives as folders | Double-click .zip/.tar.*/.7z/.gz/.xz/.zst/.rpa opens a cached extracted copy, decoded in-process (RAR not supported) | ✅ |
 | 9.10 | Network protocols (KIO smb/sftp/ftp/webdav/mtp) | Shares the desktop has mounted (GVfs, KDE kio-fuse) are listed under Network and opened by typing their `smb://` / `sftp://` address; connecting new ones is left to the desktop | 🟡 |
 | 9.11 | Admin mode (kio-admin) | "Access denied" on copy/move/delete/rename offers **Continue** with administrator rights via polkit (`pkexec`, the OS privilege prompt) | ✅ |
 | 9.12 | Tags, ratings, comments | Same xattrs as Dolphin/Baloo (`user.xdg.tags`, `user.baloo.rating`, `user.xdg.comment`): edit in the Details pane, show as columns, search with `tag:` / `rating:` | ✅ |

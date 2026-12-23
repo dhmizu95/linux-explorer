@@ -652,5 +652,14 @@ fn other_context_menus_work() {
     h.run_steps(3);
     h.state_mut().tab_mut().select_only_path(&zip);
     pick(&mut h, Items, &["Extract All"]);
-    assert!(exists(&r.join("b/b.txt")), "extract failed: {:?}", h.state().dialogs.error);
+    wait(&mut h, "extract", |a| a.ops.is_empty() && exists(&r.join("b/b.txt")));
+
+    // ---- Extract All on several zips ----
+    let zip2 = explorer_core::archive::compress_to_zip(&[r.join("a.txt")]).unwrap();
+    h.state_mut().cmd(crate::app::Cmd::Refresh);
+    h.run_steps(3);
+    h.state_mut().tab_mut().selection = [zip, zip2].into_iter().collect();
+    pick(&mut h, Items, &["Extract All"]);
+    wait(&mut h, "extract several", |a| a.ops.is_empty() && exists(&r.join("a/a.txt")) && exists(&r.join("b (2)/b.txt")));
+    assert!(h.state().dialogs.error.is_none());
 }

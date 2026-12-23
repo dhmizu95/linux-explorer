@@ -75,6 +75,7 @@ const TABLE: &[(&str, &str, Category)] = &[
     ("zip", "Compressed (zipped) Folder", Category::Archive),
     ("7z", "7Z File", Category::Archive),
     ("rar", "RAR File", Category::Archive),
+    ("rpa", "Ren'Py Archive", Category::Archive),
     ("tar", "TAR File", Category::Archive),
     ("gz", "GZ File", Category::Archive),
     ("tgz", "TGZ File", Category::Archive),

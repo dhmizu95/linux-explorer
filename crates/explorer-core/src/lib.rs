@@ -27,6 +27,7 @@ pub mod natsort;
 pub mod ops;
 pub mod places;
 pub mod props;
+mod rpa;
 pub mod search;
 pub mod servicemenus;
 pub mod settings;

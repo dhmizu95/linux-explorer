@@ -36,6 +36,8 @@ pub enum Glyph {
     ViewLarge,
     Undo,
     Split,
+    Extract,
+    Compress,
 }
 
 /// Draw a glyph inside `r` using 1.2 px strokes.
@@ -152,6 +154,14 @@ pub fn paint_glyph(p: &Painter, r: Rect, g: Glyph, color: Color32) {
             for i in 0..3 {
                 p.circle_filled(pos2(l + w * (0.15 + 0.35 * i as f32), cy), 1.4, color);
             }
+        }
+        Glyph::Extract | Glyph::Compress => {
+            // A tray with an arrow leaving it (extract) or entering it (compress).
+            line(vec![pos2(l, t + w * 0.6), pos2(l, b), pos2(rr, b), pos2(rr, t + w * 0.6)]);
+            let (tip, tail) = if g == Glyph::Extract { (t, t + w * 0.7) } else { (t + w * 0.7, t) };
+            let barb = tip + (tail - tip) * 0.4;
+            line(vec![pos2(cx, tail), pos2(cx, tip)]);
+            line(vec![pos2(cx - w * 0.26, barb), pos2(cx, tip), pos2(cx + w * 0.26, barb)]);
         }
         Glyph::Split => {
             p.rect_stroke(r, CornerRadius::same(2), st, StrokeKind::Inside);

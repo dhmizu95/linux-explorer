@@ -60,7 +60,7 @@ fn add_to_zip(zip: &mut zip::ZipWriter<File>, base: &Path, p: &Path) -> io::Resu
 
 pub fn is_archive(p: &Path) -> bool {
     let n = p.file_name().map(|n| n.to_string_lossy().to_lowercase()).unwrap_or_default();
-    [".zip", ".tar", ".tar.gz", ".tgz", ".tar.xz", ".txz", ".tar.bz2", ".tbz2", ".tar.zst", ".7z", ".gz", ".bz2", ".xz", ".zst"]
+    [".zip", ".tar", ".tar.gz", ".tgz", ".tar.xz", ".txz", ".tar.bz2", ".tbz2", ".tar.zst", ".7z", ".gz", ".bz2", ".xz", ".zst", ".rpa"]
         .iter()
         .any(|s| n.ends_with(s))
 }
@@ -70,7 +70,7 @@ pub fn default_extract_dir(archive: &Path) -> PathBuf {
     let dir = archive.parent().unwrap_or(Path::new("/"));
     let name = archive.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
     let lower = name.to_lowercase();
-    let stem_len = [".tar.gz", ".tar.xz", ".tar.bz2", ".tar.zst", ".tgz", ".txz", ".tbz2", ".zip", ".tar", ".7z", ".rar", ".gz", ".bz2", ".xz", ".zst"]
+    let stem_len = [".tar.gz", ".tar.xz", ".tar.bz2", ".tar.zst", ".tgz", ".txz", ".tbz2", ".zip", ".tar", ".7z", ".rar", ".gz", ".bz2", ".xz", ".zst", ".rpa"]
         .iter()
         .find(|s| lower.ends_with(*s))
         .map(|s| name.len() - s.len())
@@ -79,7 +79,7 @@ pub fn default_extract_dir(archive: &Path) -> PathBuf {
 }
 
 /// Extract into `dest` (created). Everything is decoded in-process: zip, tar
-/// (plain, .gz, .bz2, .xz, .zst), single compressed files and 7z.
+/// (plain, .gz, .bz2, .xz, .zst), single compressed files, 7z and Ren'Py .rpa.
 pub fn extract(archive: &Path, dest: &Path) -> io::Result<()> {
     fs::create_dir_all(dest)?;
     let lower = archive.to_string_lossy().to_lowercase();
@@ -91,6 +91,9 @@ pub fn extract(archive: &Path, dest: &Path) -> io::Result<()> {
     }
     if lower.ends_with(".7z") {
         return sevenz_rust2::decompress_file(archive, dest).map_err(io::Error::other);
+    }
+    if lower.ends_with(".rpa") {
+        return crate::rpa::extract(archive, dest);
     }
     if lower.ends_with(".rar") {
         return Err(io::Error::other("RAR archives are not supported (there is no open-source RAR decoder for Rust)."));

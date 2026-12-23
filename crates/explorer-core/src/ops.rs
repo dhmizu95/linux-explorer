@@ -11,7 +11,7 @@ use std::sync::Arc;
 use std::thread;
 use std::time::{Duration, Instant};
 
-use crate::names;
+use crate::{archive, names};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum OpKind {
@@ -21,6 +21,8 @@ pub enum OpKind {
     Trash,
     /// Permanent delete (Shift+Delete).
     Delete,
+    /// Extract each archive into its own new folder beside it.
+    Extract,
 }
 
 impl OpKind {
@@ -30,6 +32,7 @@ impl OpKind {
             OpKind::Move => "Moving",
             OpKind::Trash => "Recycling",
             OpKind::Delete => "Deleting",
+            OpKind::Extract => "Extracting",
         }
     }
 }
@@ -198,6 +201,7 @@ impl Worker {
                 self.copy_or_move(&req.sources, &dest, req.kind == OpKind::Move);
             }
             OpKind::Trash | OpKind::Delete => self.remove(&req.sources, req.kind == OpKind::Trash),
+            OpKind::Extract => self.extract(&req.sources),
         }
     }
 
@@ -475,6 +479,30 @@ impl Worker {
         self.emit(false);
     }
 
+    // ponytail: progress, pause and cancel work per archive, not inside one;
+    // wrap the archive reader if single huge archives need it.
+    fn extract(&mut self, sources: &[PathBuf]) {
+        self.progress.total_items = sources.len() as u64;
+        for src in sources {
+            if self.check().is_err() {
+                return;
+            }
+            self.progress.current = file_name(src);
+            self.emit(true);
+            let dest = archive::default_extract_dir(src);
+            match archive::extract(src, &dest) {
+                Ok(()) => self.result.pairs.push((src.clone(), dest)),
+                Err(e) => {
+                    self.result.errors.push(format!("{}: {e}", src.display()));
+                    // `dest` was a new, unused name, so this only drops our partial output.
+                    let _ = fs::remove_dir_all(&dest);
+                }
+            }
+            self.progress.done_items += 1;
+        }
+        self.emit(true);
+    }
+
     fn remove(&mut self, sources: &[PathBuf], to_trash: bool) {
         self.progress.total_items = sources.len() as u64;
         for src in sources {
@@ -688,6 +716,26 @@ mod tests {
         );
         assert_eq!(r.errors.len(), 1);
         assert!(t.path().join("a/b").exists());
+    }
+
+    #[test]
+    fn extract_many_continues_past_a_bad_archive() {
+        let t = tempfile::tempdir().unwrap();
+        let mut zips = Vec::new();
+        for n in ["a", "b"] {
+            let f = t.path().join(format!("{n}.txt"));
+            fs::write(&f, n).unwrap();
+            zips.push(archive::compress_to_zip(&[f]).unwrap());
+        }
+        let bad = t.path().join("bad.zip");
+        fs::write(&bad, b"not a zip").unwrap();
+        zips.insert(1, bad);
+        let r = run_blocking(OpRequest { kind: OpKind::Extract, sources: zips, dest: None }, ConflictChoice::Skip);
+        assert_eq!(r.pairs.len(), 2);
+        assert_eq!(r.errors.len(), 1);
+        assert_eq!(fs::read(t.path().join("a/a.txt")).unwrap(), b"a");
+        assert_eq!(fs::read(t.path().join("b/b.txt")).unwrap(), b"b");
+        assert!(!t.path().join("bad").exists());
     }
 
     #[test]

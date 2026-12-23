@@ -23,6 +23,7 @@ pub fn command(kind: OpKind, sources: &[PathBuf], dest: Option<&Path>) -> Option
         OpKind::Copy => vec!["cp".into(), "-a".into(), "--".into()],
         OpKind::Move => vec!["mv".into(), "--".into()],
         OpKind::Delete | OpKind::Trash => vec!["rm".into(), "-rf".into(), "--".into()],
+        OpKind::Extract => return None,
     };
     v.extend(s);
     match kind {

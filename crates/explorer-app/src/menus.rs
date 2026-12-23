@@ -246,12 +246,13 @@ fn items_menu(app: &mut App, ui: &mut Ui, cmds: &mut Vec<Cmd>) {
             if item(ui, "Open in Terminal", "") {
                 cmds.push(Cmd::OpenTerminal(e.path.clone()));
             }
-        } else if archive::is_archive(&e.path) && item(ui, "Extract All…", "") {
-            cmds.push(Cmd::Extract(e.path.clone()));
         }
     }
+    if sel.iter().all(|e| !e.is_dir() && archive::is_archive(&e.path)) && row(ui, Some(Glyph::Extract), true, "Extract All…", "") {
+        cmds.push(Cmd::Extract(sel.iter().map(|e| e.path.clone()).collect()));
+    }
     if in_folder {
-        if item(ui, "Compress to ZIP file", "") {
+        if row(ui, Some(Glyph::Compress), true, "Compress to ZIP file", "") {
             cmds.push(Cmd::Compress);
         }
         if item(ui, "Create shortcut", "") {
